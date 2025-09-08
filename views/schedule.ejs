@@ -1,0 +1,94 @@
+<%- include("partials/header") %>
+
+<h2>Create Schedule</h2>
+<form method="POST" action="/make-schedule" class="mb-4">
+  <div class="mb-3">
+    <input type="date" class="form-control" name="date" required>
+  </div>
+  <div class="mb-3">
+    <% if (employees.length === 0) { %>
+      <p class="text-muted">No employees yet. Add some first.</p>
+    <% } else { %>
+      <% employees.forEach(emp => { %>
+        <div class="form-check">
+          <input class="form-check-input" type="checkbox" name="selectedEmployees" value="<%= emp.name %>">
+          <label class="form-check-label"><%= emp.name %></label>
+        </div>
+      <% }) %>
+    <% } %>
+  </div>
+  <button type="submit" class="btn btn-success">📌 Make Schedule</button>
+</form>
+
+<h2>Monthly Schedule</h2>
+<div id="calendar" class="mb-5"></div>
+
+<!-- FullCalendar -->
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/index.global.min.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    const calendarEl = document.getElementById('calendar');
+    const calendar = new FullCalendar.Calendar(calendarEl, {
+      initialView: 'dayGridMonth',
+      events: [
+        <% Object.keys(schedule).forEach(day => { %>
+          {
+            title: "<%= schedule[day].join(', ') %>",
+            start: "<%= day %>"
+          },
+        <% }) %>
+      ]
+    });
+    calendar.render();
+  });
+</script>
+
+<h2>Schedules (List View)</h2>
+<% if (Object.keys(schedule).length === 0) { %>
+  <p class="text-muted">No schedules yet. Create one above.</p>
+<% } else { %>
+  <% for (let day in schedule) { %>
+    <div class="mb-4">
+      <h4 class="text-primary"><%= day %></h4>
+      <ul class="list-group mb-2">
+        <% schedule[day].forEach(worker => { %>
+          <li class="list-group-item d-flex justify-content-between align-items-center">
+            <%= worker %>
+            <form method="POST" action="/delete-schedule-employee" style="margin:0;">
+              <input type="hidden" name="date" value="<%= day %>">
+              <input type="hidden" name="name" value="<%= worker %>">
+              <button type="submit" class="btn btn-sm btn-outline-danger">❌</button>
+            </form>
+          </li>
+        <% }) %>
+      </ul>
+
+      <!-- Edit Schedule -->
+      <button class="btn btn-sm btn-warning mb-2" type="button" data-bs-toggle="collapse" data-bs-target="#edit-<%= day %>">
+        ✏️ Edit
+      </button>
+      <form method="POST" action="/delete-schedule" style="display:inline;">
+        <input type="hidden" name="date" value="<%= day %>">
+        <button type="submit" class="btn btn-sm btn-danger">❌ Delete Entire</button>
+      </form>
+
+      <div class="collapse mt-2" id="edit-<%= day %>">
+        <form method="POST" action="/edit-schedule">
+          <input type="hidden" name="date" value="<%= day %>">
+          <div class="mb-3">
+            <% employees.forEach(emp => { %>
+              <div class="form-check">
+                <input class="form-check-input" type="checkbox" name="selectedEmployees" value="<%= emp.name %>"
+                <%= schedule[day].includes(emp.name) ? "checked" : "" %>>
+                <label class="form-check-label"><%= emp.name %></label>
+              </div>
+            <% }) %>
+          </div>
+          <button type="submit" class="btn btn-success btn-sm">Save Changes</button>
+        </form>
+      </div>
+    </div>
+  <% } %>
+<% } %>
+
+<%- include("partials/footer") %>

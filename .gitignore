@@ -1,0 +1,9 @@
+node_modules/
+npm-debug.log*
+*.log
+.DS_Store
+.env
+
+# Don’t publish private data
+employees.json
+schedule.json
